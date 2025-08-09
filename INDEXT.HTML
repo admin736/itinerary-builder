@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>DY Dreamzz Yatra Private Limited — CRM Itinerary Builder</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <style>
+    :root{--accent:#0d6efd}
+    body{background:#f3f6fb;font-family:Inter,Segoe UI,Arial;margin:0;padding:24px}
+    .app{max-width:1200px;margin:0 auto}
+    .card{border-radius:12px;box-shadow:0 6px 20px rgba(20,30,50,.06)}
+    .muted{color:#6b7280;font-size:.9rem}
+    .table-fixed tbody tr td{vertical-align:middle}
+    .action-btn{min-width:36px}
+    .logo-preview{max-height:72px;object-fit:contain}
+    .small-note{font-size:.85rem;color:#6b7280}
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>DY Dreamzz Yatra Private Limited — CRM & Itinerary Builder</h2>
+    <div class="text-end muted">Editable CRM for tour packages — add, edit, export (A4 PDF)</div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-4">
+      <div class="card p-3 mb-3">
+        <h5 class="mb-2">Company</h5>
+        <div class="mb-2">
+          <label class="form-label">Upload Company Logo</label>
+          <input class="form-control" id="companyLogoInput" type="file" accept="image/*" />
+          <img id="companyLogoPreview" class="logo-preview mt-2 d-none" alt="logo preview" />
+        </div>
+        <div class="small-note mt-2">Images will be embedded in the PDF. API key for image fetch is pre-configured in this file.</div>
+      </div>
+
+      <div class="card p-3 mb-3">
+        <h5 class="mb-2">Traveler & Booking</h5>
+        <label class="form-label">Destination</label>
+        <input id="destination" class="form-control" placeholder="e.g. Phuket, Thailand" />
+        <label class="form-label mt-2">Traveler name</label>
+        <input id="travelerName" class="form-control" placeholder="Guest name" />
+        <label class="form-label mt-2">Traveler contact</label>
+        <input id="travelerContact" class="form-control" placeholder="Phone / WhatsApp" />
+        <label class="form-label mt-2">Duration</label>
+        <input id="duration" class="form-control" placeholder="5 nights / 6 days" />
+        <div class="row g-2 mt-2">
+          <div class="col">
+            <label class="form-label">Adults</label>
+            <input id="adults" class="form-control" type="number" min="0" value="2" />
+          </div>
+          <div class="col">
+            <label class="form-label">Children</label>
+            <input id="children" class="form-control" type="number" min="0" value="0" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card p-3 mb-3">
+        <h5 class="mb-2">Costs & Sales</h5>
+        <label class="form-label">Land package cost (INR)</label>
+        <input id="landCost" class="form-control" type="number" placeholder="0" />
+        <label class="form-label mt-2">Flight fare (INR)</label>
+        <input id="flightCost" class="form-control" type="number" placeholder="0" />
+        <label class="form-label mt-2">Total package cost (INR)</label>
+        <input id="totalCost" class="form-control" type="number" placeholder="0" readonly />
+        <label class="form-label mt-2">Salesperson</label>
+        <input id="salesPerson" class="form-control" placeholder="Name" />
+        <label class="form-label mt-2">Salesphone</label>
+        <input id="salesPhone" class="form-control" placeholder="Phone" />
+      </div>
+
+      <div class="card p-3 mb-3">
+        <h6>PDF & Theme</h6>
+        <label class="form-label">PDF Theme</label>
+        <select id="pdfTheme" class="form-select">
+          <option value="default">Default</option>
+          <option value="blue">Blue</option>
+          <option value="green">Green</option>
+          <option value="gold">Gold</option>
+        </select>
+        <label class="form-label mt-2">Page color</label>
+        <input id="pageColor" class="form-control form-control-color" type="color" value="#ffffff" />
+        <label class="form-label mt-2">Watermark text</label>
+        <input id="watermarkText" class="form-control" placeholder="e.g. DY Dreamzz Yatra" />
+        <div class="mt-3 d-grid">
+          <button id="previewBtn" class="btn btn-primary">Preview PDF</button>
+          <button id="exportBtn" class="btn btn-success mt-2">Download A4 PDF</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-8">
+      <div class="card p-3 mb-3">
+        <h5>Day-wise itinerary (editable)</h5>
+        <div class="row g-2 mb-2">
+          <div class="col-4">
+            <input id="newDayTitle" class="form-control" placeholder="Day title (e.g. Day 1 - Arrival)" />
+          </div>
+          <div class="col-6">
+            <input id="newDayDesc" class="form-control" placeholder="Short description or activities" />
+          </div>
+          <div class="col-2 d-grid">
+            <button class="btn btn-outline-primary" onclick="addDay()">Add</button>
+          </div>
+        </div>
+        <table class="table table-fixed" id="daysTable">
+          <thead class="table-light">
+            <tr>
+              <th style="width:140px">Day</th>
+              <th>Description</th>
+              <th style="width:110px">Image</th>
+              <th style="width:120px">Actions</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="card p-3 mb-3">
+        <h5>Hotels (editable)</h5>
+        <div class="row g-2 mb-2">
+          <div class="col-3">
+            <input id="newHotelName" class="form-control" placeholder="Hotel name" />
+          </div>
+          <div class="col-2">
+            <input id="newHotelMeal" class="form-control" placeholder="Meal plan" />
+          </div>
+          <div class="col-2">
+            <input id="newHotelRoom" class="form-control" placeholder="Room category" />
+          </div>
+          <div class="col-2">
+            <input id="newHotelCheckIn" class="form-control" type="date" placeholder="Check-in" />
+          </div>
+          <div class="col-2">
+            <input id="newHotelCheckOut" class="form-control" type="date" placeholder="Check-out" />
+          </div>
+          <div class="col-1 d-grid">
+            <button class="btn btn-outline-primary" onclick="addHotel()">Add</button>
+          </div>
+        </div>
+        <table class="table" id="hotelsTable">
+          <thead class="table-light">
+            <tr>
+              <th>Hotel</th>
+              <th>Meal</th>
+              <th>Room</th>
+              <th>Check-in</th>
+              <th>Check-out</th>
+              <th>Image</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="card p-3 mb-3">
+        <h5>Package content</h5>
+        <label class="form-label">Inclusions</label>
+        <textarea id="inclusions" class="form-control" rows="3"></textarea>
+        <label class="form-label mt-2">Exclusions</label>
+        <textarea id="exclusions" class="form-control" rows="3"></textarea>
+        <label class="form-label mt-2">Payment & Cancellation</label>
+        <textarea id="paymentCancellation" class="form-control" rows="3"></textarea>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button class="btn btn-secondary" id="saveBtn">Save to local</button>
+        <button class="btn btn-outline-secondary" id="loadBtn">Load saved</button>
+        <button class="btn btn-danger ms-auto" id="clearBtn">Clear all</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Libraries -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<script>
+  // API Keys (put your own if needed)
+  const googleApiKey = "AIzaSyB05tui_3-deNVgaLhjjMPKhZKkZuMgS-0";
+  const googleCseId = "6392e2a6a8d004622";
+
+  // State variables
+  let logoDataUrl = null;
+  const days = [];
+  const hotels = [];
+
+  // Logo upload and preview
+  const logoInput = document.getElementById("companyLogoInput");
+  const logoPreview = document.getElementById("companyLogoPreview");
+  logoInput.addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    logoDataUrl = await readFileAsDataUrl(file);
+    logoPreview.src = logoDataUrl;
+    logoPreview.classList.remove("d-none");
+  });
+
+  function readFileAsDataUrl(file) {
+    return new Promise((res, rej) => {
+      const reader = new FileReader();
+      reader.onload = () => res(reader.result);
+      reader.onerror = rej;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // Add day function
+  function addDay() {
+    const titleInput = document.getElementById("newDayTitle");
+    const descInput = document.getElementById("newDayDesc");
+    const title = titleInput.value.trim();
+    const desc = descInput.value.trim();
+    if (!title && !desc) {
+      alert("Please enter day title or description");
+      return;
+    }
+    days.push({ title: title || `Day ${days.length + 1}`, desc, imgDataUrl: null });
+    titleInput.value = "";
+    descInput.value = "";
+    renderDays();
+  }
+
+  // Render day rows
+  function renderDays() {
+    const tbody = document.querySelector("#daysTable tbody");
+    tbody.innerHTML = "";
+    days.forEach((day, idx) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td contenteditable="true">${escapeHtml(day.title)}</td>
+        <td contenteditable="true">${escapeHtml(day.desc)}</td>
+        <td>${day.imgDataUrl ? `<img src="${day.imgDataUrl}" style="height:60px;object-fit:cover;border-radius:6px"/>` : "—"}</td>
+        <td>
+          <button class="btn btn-sm btn-outline-secondary me-1" onclick="fetchImageForDay(${idx})">Fetch image</button>
+          <input type="file" accept="image/*" style="display:none" id="dayFile${idx}" onchange="onDayFileChange(event,${idx})" />
+          <button class="btn btn-sm btn-outline-primary me-1" onclick="document.getElementById('dayFile${idx}').click()">Upload</button>
+          <button class="btn btn-sm btn-danger" onclick="removeDay(${idx})">Delete</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function removeDay(idx) {
+    if (confirm("Remove this day?")) {
+      days.splice(idx, 1);
+      renderDays();
+    }
+  }
+
+  async function onDayFileChange(event, idx) {
+    const file = event.target.files[0];
+    if (!file) return;
+    days[idx].imgDataUrl = await readFileAsDataUrl(file);
+    renderDays();
+  }
+
+  // Add hotel function
+  function addHotel() {
+    const name = document.getElementById("newHotelName").value.trim();
+    if (!name) {
+      alert("Enter hotel name");
+      return;
+    }
+    hotels.push({
+      name,
+      meal: document.getElementById("newHotelMeal").value.trim(),
+      room: document.getElementById("newHotelRoom").value.trim(),
+      checkin: document.getElementById("newHotelCheckIn").value || "",
+      checkout: document.getElementById("newHotelCheckOut").value || "",
+      imgDataUrl: null,
+    });
+    document.getElementById("newHotelName").value = "";
+    document.getElementById("newHotelMeal").value = "";
+    document.getElementById("newHotelRoom").value = "";
+    document.getElementById("newHotelCheckIn").value = "";
+    document.getElementById("newHotelCheckOut").value = "";
+    renderHotels();
+  }
+
+  // Render hotels
+  function renderHotels() {
+    const tbody = document.querySelector("#hotelsTable tbody");
+    tbody.innerHTML = "";
+    hotels.forEach((hotel, idx) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td contenteditable="true">${escapeHtml(hotel.name)}</td>
+        <td contenteditable="true">${escapeHtml(hotel.meal)}</td>
+        <td contenteditable="true">${escapeHtml(hotel.room)}</td>
+        <td contenteditable="true">${escapeHtml(hotel.checkin)}</td>
+        <td contenteditable="true">${escapeHtml(hotel.checkout)}</td>
+        <td>${hotel.imgDataUrl ? `<img src="${hotel.imgDataUrl}" style="height:60px;object-fit:cover;border-radius:6px"/>` : "—"}</td>
+        <td>
+          <button class="btn btn-sm btn-outline-secondary me-1" onclick="fetchImageForHotel(${idx})">Fetch image</button>
+          <input type="file" accept="image/*" style="display:none" id="hotelFile${idx}" onchange="onHotelFileChange(event,${idx})" />
+          <button class="btn btn-sm btn-outline-primary me-1" onclick="document.getElementById('hotelFile${idx}').click()">Upload</button>
+          <button class="btn btn-sm btn-danger" onclick="removeHotel(${idx})">Delete</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function removeHotel(idx) {
+    if (confirm("Remove this hotel?")) {
+      hotels.splice(idx, 1);
+      renderHotels();
+    }
+  }
+
+  async function onHotelFileChange(event, idx) {
+    const file = event.target.files[0];
+    if (!file) return;
+    hotels[idx].imgDataUrl = await readFileAsDataUrl(file);
+    renderHotels();
+  }
+
+  // Escape HTML helper
+  function escapeHtml(str) {
+    if (!str) return "";
+    return String(str)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;");
+  }
+
+  // Newlines to <br/>
+  function nl2br(str) {
+    return (str || "").replace(/\n/g, "<br/>");
+  }
+
+  // Fetch images from Google CSE
+  async function fetchImage(query) {
+    if (!query) return null;
+    try {
+      const url = `https://www.googleapis.com/customsearch/v1?key=${encodeURIComponent(
+        googleApiKey
+      )}&cx=${encodeURIComponent(googleCseId)}&q=${encodeURIComponent(
+        query
+      )}&searchType=image&num=1`;
+      const response = await fetch(url);
+      const json = await response.json();
+      if (json.items && json.items[0] && json.items[0].link) return json.items[0].link;
+    } catch (e) {
+      console.warn("Image fetch failed", e);
+    }
+    return null;
+  }
+
+  async function fetchImageForDay(idx) {
+    const day = days[idx];
+    const query = day.title || document.getElementById("destination").value;
+    const url = await fetchImage(query);
+    if (url) {
+      const data = await toDataUrl(url);
+      if (data) {
+        days[idx].imgDataUrl = data;
+        renderDays();
+        alert("Image attached");
+      } else alert("Failed to load image data");
+    } else alert("No image found or API not working");
+  }
+
+  async function fetchImageForHotel(idx) {
+    const hotel = hotels[idx];
+    const query = hotel.name || document.getElementById("destination").value;
+    const url = await fetchImage(query);
+    if (url) {
+      const data = await toDataUrl(url);
+      if (data) {
+        hotels[idx].imgDataUrl = data;
+        renderHotels();
+        alert("Image attached");
+      } else alert("Failed to load image data");
+    } else alert("No image found or API not working");
+  }
+
+  // Convert image url to dataUrl
+  async function toDataUrl(url) {
+    try {
+      const response = await fetch(url);
+      const blob = await response.blob();
+      return await readFileAsDataUrl(blob);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Save/load/clear data from localStorage
+  document.getElementById("saveBtn").addEventListener("click", () => {
+    const state = {
+      logo: logoDataUrl,
+      destination: document.getElementById("destination").value,
+      traveler: document.getElementById("travelerName").value,
+      contact: document.getElementById("travelerContact").value,
+      duration: document.getElementById("duration").value,
+      adults: document.getElementById("adults").value,
+      children: document.getElementById("children").value,
+      landCost: document.getElementById("landCost").value,
+      flightCost: document.getElementById("flightCost").value,
+      totalCost: document.getElementById("totalCost").value,
+      salesperson: document.getElementById("salesPerson").value,
+      salesphone: document.getElementById("salesPhone").value,
+      pdfTheme: document.getElementById("pdfTheme").value,
+      pageColor: document.getElementById("pageColor").value,
+      watermarkText: document.getElementById("watermarkText").value,
+      days,
+      hotels,
+      inclusions: document.getElementById("inclusions").value,
+      exclusions: document.getElementById("exclusions").value,
+      paymentCancellation: document.getElementById("paymentCancellation").value,
+    };
+    localStorage.setItem("dyDreamzzItineraryData", JSON.stringify(state));
+    alert("Data saved locally.");
+  });
+
+  document.getElementById("loadBtn").addEventListener("click", () => {
+    const data = localStorage.getItem("dyDreamzzItineraryData");
+    if (!data) return alert("No saved data found.");
+    try {
+      const state = JSON.parse(data);
+      logoDataUrl = state.logo || null;
+      if (logoDataUrl) {
+        logoPreview.src = logoDataUrl;
+        logoPreview.classList.remove("d-none");
+      }
+      document.getElementById("destination").value = state.destination || "";
+      document.getElementById("travelerName").value = state.traveler || "";
+      document.getElementById("travelerContact").value = state.contact || "";
+      document.getElementById("duration").value = state.duration || "";
+      document.getElementById("adults").value = state.adults || 0;
+      document.getElementById("children").value = state.children || 0;
+      document.getElementById("landCost").value = state.landCost || "";
+      document.getElementById("flightCost").value = state.flightCost || "";
+      document.getElementById("totalCost").value = state.totalCost || "";
+      document.getElementById("salesPerson").value = state.salesperson || "";
+      document.getElementById("salesPhone").value = state.salesphone || "";
+      document.getElementById("pdfTheme").value = state.pdfTheme || "default";
+      document.getElementById("pageColor").value = state.pageColor || "#ffffff";
+      document.getElementById("watermarkText").value = state.watermarkText || "";
+      days.splice(0, days.length, ...(state.days || []));
+      hotels.splice(0, hotels.length, ...(state.hotels || []));
+      document.getElementById("inclusions").value = state.inclusions || "";
+      document.getElementById("exclusions").value = state.exclusions || "";
+      document.getElementById("paymentCancellation").value = state.paymentCancellation || "";
+      renderDays();
+      renderHotels();
+      alert("Data loaded.");
+    } catch {
+      alert("Failed to load saved data.");
+    }
+  });
+
+  document.getElementById("clearBtn").addEventListener("click", () => {
+    if (confirm("Clear all data and reset?")) {
+      localStorage.removeItem("dyDreamzzItineraryData");
+      location.reload();
+    }
+  });
+
+  // Auto-calculate total cost
+  document.getElementById("landCost").addEventListener("input", updateTotalCost);
+  document.getElementById("flightCost").addEventListener("input", updateTotalCost);
+
+  function updateTotalCost() {
+    const land = parseFloat(document.getElementById("landCost").value) || 0;
+    const flight = parseFloat(document.getElementById("flightCost").value) || 0;
+    document.getElementById("totalCost").value = land + flight;
+  }
+
+  // Generate PDF content and trigger download or preview
+  async function generatePDF(previewOnly = false) {
+    // Gather current editable data from table for days
+    const dayRows = document.querySelectorAll("#daysTable tbody tr");
+    dayRows.forEach((tr, idx) => {
+      const tds = tr.querySelectorAll("td[contenteditable]");
+      if (tds.length >= 2) {
+        days[idx].title = tds[0].innerText.trim();
+        days[idx].desc = tds[1].innerText.trim();
+      }
+    });
+
+    // Gather hotel data similarly
+    const hotelRows = document.querySelectorAll("#hotelsTable tbody tr");
+    hotelRows.forEach((tr, idx) => {
+      const tds = tr.querySelectorAll("td[contenteditable]");
+      if (tds.length >= 5) {
+        hotels[idx].name = tds[0].innerText.trim();
+        hotels[idx].meal = tds[1].innerText.trim();
+        hotels[idx].room = tds[2].innerText.trim();
+        hotels[idx].checkin = tds[3].innerText.trim();
+        hotels[idx].checkout = tds[4].innerText.trim();
+      }
+    });
+
+    // Basic data fields
+    const companyLogoHtml = logoDataUrl ? `<img src="${logoDataUrl}" style="max-height:72px; margin-bottom: 12px;" />` : "";
+    const destination = document.getElementById("destination").value.trim();
+    const traveler = document.getElementById("travelerName").value.trim();
+    const contact = document.getElementById("travelerContact").value.trim();
+    const duration = document.getElementById("duration").value.trim();
+    const adults = document.getElementById("adults").value;
+    const children = document.getElementById("children").value;
+    const landCost = parseFloat(document.getElementById("landCost").value) || 0;
+    const flightCost = parseFloat(document.getElementById("flightCost").value) || 0;
+    const totalCost = landCost + flightCost;
+    const salesperson = document.getElementById("salesPerson").value.trim();
+    const salesphone = document.getElementById("salesPhone").value.trim();
+    const inclusions = nl2br(document.getElementById("inclusions").value.trim());
+    const exclusions = nl2br(document.getElementById("exclusions").value.trim());
+    const paymentCancellation = nl2br(document.getElementById("paymentCancellation").value.trim());
+    const pdfTheme = document.getElementById("pdfTheme").value;
+    const pageColor = document.getElementById("pageColor").value;
+    const watermarkText = document.getElementById("watermarkText").value.trim();
+
+    // Theme colors for accent and watermark
+    const themeColors = {
+      default: { accent: "#0d6efd", watermark: "rgba(13,110,253,0.1)" },
+      blue: { accent: "#0d6efd", watermark: "rgba(13,110,253,0.12)" },
+      green: { accent: "#198754", watermark: "rgba(25,135,84,0.12)" },
+      gold: { accent: "#ffc107", watermark: "rgba(255,193,7,0.1)" },
+    };
+    const accent = themeColors[pdfTheme]?.accent || "#0d6efd";
+    const watermarkColor = themeColors[pdfTheme]?.watermark || "rgba(13,110,253,0.1)";
+
+    // Build day-wise itinerary HTML rows
+    const daysHtml = days.map((d, i) => {
+      return `
+        <tr>
+          <td style="width:80px;vertical-align:top; padding:8px 4px; font-weight:700; color:${accent}">${escapeHtml(d.title)}</td>
+          <td style="padding:8px 12px; vertical-align:top; font-size:0.9rem; color:#222;">
+            ${escapeHtml(d.desc).replace(/\n/g,"<br>")}
+            ${d.imgDataUrl ? `<br><img src="${d.imgDataUrl}" style="max-width:100%; margin-top:8px; border-radius:8px" />` : ""}
+          </td>
+        </tr>
+      `;
+    }).join("");
+
+    // Hotels table rows
+    const hotelsHtml = hotels.map(h => `
+      <tr>
+        <td style="padding:6px 8px; font-weight:600">${escapeHtml(h.name)}</td>
+        <td style="padding:6px 8px">${escapeHtml(h.meal)}</td>
+        <td style="padding:6px 8px">${escapeHtml(h.room)}</td>
+        <td style="padding:6px 8px">${escapeHtml(h.checkin)}</td>
+        <td style="padding:6px 8px">${escapeHtml(h.checkout)}</td>
+        <td style="padding:6px 8px">${h.imgDataUrl ? `<img src="${h.imgDataUrl}" style="height:60px; border-radius:6px; object-fit:cover"/>` : "—"}</td>
+      </tr>
+    `).join("");
+
+    const htmlContent = `
+      <html>
+        <head>
+          <style>
+            @import url('https://fonts.googleapis.com/css2?family=Inter&display=swap');
+            body {
+              font-family: 'Inter', Arial, sans-serif;
+              font-size: 11pt;
+              color: #222;
+              background: ${pageColor};
+              margin: 20px 30px;
+            }
+            h1,h2,h3,h4,h5,h6 { margin: 0; }
+            h1 { font-weight: 700; font-size: 22pt; color: ${accent}; }
+            h2 { font-weight: 600; font-size: 16pt; margin-bottom: 12px; color: ${accent}; }
+            p { margin: 6px 0; line-height: 1.3; }
+            .header {
+              text-align: center;
+              margin-bottom: 18px;
+              position: relative;
+            }
+            .logo {
+              max-height: 72px;
+              margin-bottom: 12px;
+            }
+            .details {
+              margin-bottom: 16px;
+              border-bottom: 1px solid #ccc;
+              padding-bottom: 8px;
+              font-size: 10pt;
+            }
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              margin-bottom: 18px;
+            }
+            th {
+              background: ${accent};
+              color: white;
+              font-weight: 600;
+              padding: 6px 8px;
+              font-size: 10pt;
+              text-align: left;
+              border-radius: 4px;
+            }
+            td {
+              padding: 6px 8px;
+              vertical-align: top;
+              border-bottom: 1px solid #ddd;
+            }
+            .section-title {
+              margin: 24px 0 12px;
+              font-weight: 600;
+              font-size: 13pt;
+              color: ${accent};
+              border-bottom: 1px solid ${accent};
+              padding-bottom: 2px;
+            }
+            .cost-summary {
+              font-weight: 600;
+              font-size: 12pt;
+              margin-bottom: 16px;
+            }
+            .watermark {
+              position: fixed;
+              top: 50%;
+              left: 50%;
+              font-size: 50pt;
+              color: ${watermarkColor};
+              opacity: 0.12;
+              transform: translate(-50%, -50%) rotate(-30deg);
+              pointer-events: none;
+              user-select: none;
+              z-index: -1;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="watermark">${escapeHtml(watermarkText)}</div>
+          <div class="header">
+            ${companyLogoHtml}
+            <h1>DY Dreamzz Yatra Private Limited</h1>
+            <h2>${escapeHtml(destination)}</h2>
+          </div>
+
+          <div class="details">
+            <p><strong>Traveler:</strong> ${escapeHtml(traveler)} | <strong>Contact:</strong> ${escapeHtml(contact)}</p>
+            <p><strong>Duration:</strong> ${escapeHtml(duration)} | <strong>Adults:</strong> ${adults} | <strong>Children:</strong> ${children}</p>
+          </div>
+
+          <div class="section-title">Day-wise Itinerary</div>
+          <table>${daysHtml || "<tr><td>No itinerary added</td></tr>"}</table>
+
+          <div class="section-title">Hotels</div>
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th><th>Meal Plan</th><th>Room</th><th>Check-in</th><th>Check-out</th><th>Image</th>
+              </tr>
+            </thead>
+            <tbody>${hotelsHtml || "<tr><td colspan='6'>No hotels added</td></tr>"}</tbody>
+          </table>
+
+          <div class="section-title">Package Costs</div>
+          <p class="cost-summary">
+            Land package: ₹${landCost.toLocaleString()} &nbsp;&nbsp;
+            Flight fare: ₹${flightCost.toLocaleString()} &nbsp;&nbsp;
+            <strong>Total: ₹${totalCost.toLocaleString()}</strong>
+          </p>
+
+          <div class="section-title">Salesperson</div>
+          <p>${escapeHtml(salesperson)} (${escapeHtml(salesphone)})</p>
+
+          <div class="section-title">Inclusions</div>
+          <p>${inclusions || "None provided"}</p>
+
+          <div class="section-title">Exclusions</div>
+          <p>${exclusions || "None provided"}</p>
+
+          <div class="section-title">Payment & Cancellation</div>
+          <p>${paymentCancellation || "None provided"}</p>
+        </body>
+      </html>
+    `;
+
+    const opt = {
+      margin: 10,
+      filename: `DY_Dreamzz_Itinerary_${traveler.replace(/\s+/g,'_') || 'guest'}.pdf`,
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2, letterRendering: true, dpi: 192, logging: false },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    };
+
+    if (previewOnly) {
+      html2pdf().set(opt).from(htmlContent).toPdf().outputPdf('blob').then(blob => {
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank');
+      });
+    } else {
+      html2pdf().set(opt).from(htmlContent).save();
+    }
+  }
+
+  document.getElementById("previewBtn").addEventListener("click", () => generatePDF(true));
+  document.getElementById("exportBtn").addEventListener("click", () => generatePDF(false));
+</script>
+</body>
+</html>
